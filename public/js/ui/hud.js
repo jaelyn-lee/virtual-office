@@ -50,7 +50,6 @@ export function createHud(place, placeId) {
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
     },
-    setRoom(no) { $('#room-no').textContent = no; },
     setPeopleCount(n) {
       $('#people-count').textContent = n;
       $('#people-btn').setAttribute('aria-label', `See ${n} people here`);
@@ -60,26 +59,6 @@ export function createHud(place, placeId) {
       $('#people-btn').addEventListener('click', () => {
         $('#people-list').innerHTML = rows().map(([n, c]) => `<li><i class="dot" style="background:${esc(c)}"></i>${esc(n)}</li>`).join('');
         $('#people-dlg').showModal();
-      });
-    },
-    /** current: () => 지금 방 번호, onPick(번호) */
-    onRooms(current, onPick) {
-      $('#room-btn').addEventListener('click', async () => {
-        let res;
-        try { res = await fetch(`/api/rooms?place=${encodeURIComponent(place.id)}`).then((r) => r.json()); } catch { return this.toast('Could not load rooms'); }
-        const used = new Set(res.rooms.map((r) => r.room));
-        let empty = 1; while (used.has(empty)) empty++;
-        const now = current();
-        const rows = [...res.rooms, { room: empty, count: 0 }].sort((a, b) => a.room - b.room);
-        $('#room-list').innerHTML = rows.map((r) => `<li><button data-room="${r.room}" ${r.room === now ? 'aria-current="true"' : ''}>
-    <span>Room ${r.room}${r.room === now ? ' · you are here' : ''}</span><span>${r.count}/${res.capacity}</span></button></li>`).join('');
-        $('#room-dlg').showModal();
-      });
-      $('#room-list').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-room]');
-        if (!b) return;
-        $('#room-dlg').close();
-        onPick(Number(b.dataset.room));
       });
     },
     /** toggle: () => 켜졌는지 */

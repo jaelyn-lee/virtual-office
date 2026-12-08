@@ -49,7 +49,10 @@ export class Hub {
 
   join(conn, msg) {
     const place = PLACE_RE.test(String(msg.place)) ? msg.place : DEFAULT_PLACE;
-    const room = this.pickRoom(place, Number(msg.room));
+    // The office has one shared room. Never overflow or trust a requested room ID.
+    const room = place === 'office'
+      ? (this.count('office', 1) < this.capacity ? 1 : null)
+      : this.pickRoom(place, Number(msg.room));
     if (room == null) { conn.send(JSON.stringify({ t: 'full' })); conn.close(); return null; }
     const peer = {
       id: this.nextId++, conn, place, room,
@@ -61,7 +64,7 @@ export class Hub {
     const k = this.key(place, room);
     let set = this.rooms.get(k);
     if (!set) this.rooms.set(k, (set = new Set()));
-    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place) }));
+    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place), lightsOn: set.lightsOn === true }));
     set.add(peer);
     this.peers.set(conn, peer);
     this.broadcast(peer, { t: 'join', peer: this.public(peer) });
@@ -107,6 +110,13 @@ export class Hub {
 
 // 들어온 뒤에 받는 메시지. 여기 없는 종류는 무시한다
 const HANDLERS = {
+  lights(hub, peer, m) {
+    if (peer.place !== 'office' || typeof m.on !== 'boolean') return;
+    const room = hub.roomOf(peer);
+    if (room.lightsOn === m.on) return;
+    room.lightsOn = m.on;
+    hub.broadcast(peer, {t:'lights', on:m.on}, true);
+  },
   presence(hub, peer, m) {
     if (!['Available','Focus','Away'].includes(m.availability)) return;
     peer.availability = m.availability;

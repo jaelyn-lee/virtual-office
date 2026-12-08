@@ -36,10 +36,13 @@ export function createWorld(canvas, place, { time = null } = {}) {
   const cam = { yaw: place.spawn.yaw ?? 0, pitch: 0.7, dist: 17, target: new THREE.Vector3() };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), want = new THREE.Vector3();
   let onGroundClick = () => {};
+  let onInteract = () => {};
   createControls(canvas, cam, (cx, cy) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+    const interactive = ray.intersectObjects(built.interactables || [], true)[0];
+    if (interactive) { onInteract(interactive.object.userData.interaction); return; }
     const hit = ray.intersectObjects(built.ground, false)[0];
     if (hit) onGroundClick(hit.point);
   });
@@ -89,6 +92,7 @@ export function createWorld(canvas, place, { time = null } = {}) {
     get night() { return night; },
     resolve, heightAt, follow,
     onGroundClick(fn) { onGroundClick = fn; },
+    onInteract(fn) { onInteract = fn; },
     render(t, dt) { built.tick?.(t, dt, night); renderer.render(scene, camera); },
   };
 }

@@ -32,9 +32,9 @@
 
   <!-- 들어온 뒤 화면 -->
   <header class="hud-top" hidden>
-    <button id="room-btn" class="pill" aria-haspopup="dialog">
-      <b id="place-name">…</b><small><span id="room-no">—</span> room</small>
-    </button>
+    <div id="office-title" class="pill">
+      <b id="place-name">…</b>
+    </div>
     <div class="pill tools"><label class="status-label">Status <select id="availability"><option>Available</option><option>Focus</option><option>Away</option></select></label>
       <button id="people-btn" class="tool" aria-haspopup="dialog" aria-label="See who’s here">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.3c3 .2 5.5 2.6 5.5 5.7"/></svg>
@@ -45,7 +45,7 @@
       </button>
     </div>
   </header>
-  <aside id="office-info" hidden><b id="current-zone">Entrance</b><span id="connection-state" role="status">Connecting…</span><p>No meetings required.<br>Just a little company.</p></aside><p id="hint" class="hint" hidden>Click or WASD to walk · Click near a chair, then press 5 to sit</p>
+  <aside id="office-info" hidden><b id="current-zone">Entrance</b><button id="lights-btn" type="button" aria-pressed="false" aria-keyshortcuts="l" disabled>Lights off · L</button><span id="connection-state" role="status">Connecting…</span><p>No meetings required.<br>Just a little company.</p></aside><p id="hint" class="hint" hidden>Click or WASD to walk · Click near a chair, then press 5 to sit</p>
   <p id="toast" class="toast" role="status" aria-live="polite"></p>
   <nav id="actions" class="hud-bottom" aria-label="Office gestures" hidden></nav>
 
@@ -53,11 +53,7 @@
     <header><h2 id="people-title">Who’s here</h2><button class="tool close" aria-label="Close">×</button></header>
     <ul id="people-list"></ul>
   </dialog>
-  <dialog id="room-dlg" aria-labelledby="room-title">
-    <header><h2 id="room-title">Change room</h2><button class="tool close" aria-label="Close">×</button></header>
-    <p class="muted">Each room has a limited capacity.</p>
-    <ul id="room-list"></ul>
-  </dialog>
+
 
   <script type="module" src="/js/main.js"></script>
 </body>

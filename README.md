@@ -19,16 +19,18 @@ npm test
 
 ## Included in this spike
 
-- Original Three.js scene, WebSocket rooms, reconnection, rate limits and collision engine.
+- Original Three.js scene, WebSocket presence, reconnection, rate limits and collision engine.
+- One shared office: room URL parameters are removed and the server always assigns office visitors to room 1. At capacity, entry is refused instead of creating another room.
 - Invented public office with entrance, desk benches, meeting area, kitchen, green lounge and event area.
 - Remembered display name and colour; live participants with zone and Available / Focus / Away status.
 - Click or WASD / arrow keys to walk, drag to orbit, wheel to zoom.
 - Keys 1–4: wave, coffee cheers, high-five and clap, visible to other people. Coffee/high-five totals are cumulative, not daily.
 - Walk near a chair and press 5 to sit; press again or walk to stand. Seats are not reserved, so visitors can overlap.
 - Auckland day/night lighting; ambient sound off until explicitly enabled. `?time=day` or `?time=night` overrides lighting.
+- Shared indoor lights: click the switch on the left entrance wall, use the Lights button, or press L. Outdoor day/night lighting stays unchanged. Lights start off and reset when the room empties or the server restarts.
 - No fabricated occupants: only connected visitors appear in the people list.
 
-This is a public demo prototype, **not yet a private Harmoney space**. Room numbers are public room selectors, not access keys. Names are unverified. Presence is held in memory while connected; no position history or time-at-desk reporting. This is not a monitoring tool. Only aggregate gesture counts are persisted in `data/stats.json`.
+This is a public demo prototype, **not yet a private Harmoney space**. There is no room picker or private access key. Names are unverified. Presence is held in memory while connected; no position history or time-at-desk reporting. This is not a monitoring tool. Only aggregate gesture counts are persisted in `data/stats.json`.
 
 ## Private references
 

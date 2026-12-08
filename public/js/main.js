@@ -14,6 +14,11 @@ import { $, fmt, pick } from './ui/dom.js';
 import { zoneAt } from '../places/office.js';
 import { cleanName } from '../shared/protocol.js';
 
+const officeUrl = new URL(location.href);
+if (officeUrl.searchParams.has('room')) {
+  officeUrl.searchParams.delete('room');
+  history.replaceState(null, '', officeUrl);
+}
 const params = new URLSearchParams(location.search);
 const placeId = PLACES.some((p) => p.id === params.get('place')) ? params.get('place') : DEFAULT_PLACE;
 const place = (await import(`../places/${placeId}.js`)).default;
@@ -38,7 +43,21 @@ clock.connect(document);
 
 const totals = {};
 let net = null;
-let room = Number(params.get('room')) || null;
+let connected = false;
+let lightsOn = false;
+function applyLights(on) {
+  lightsOn = on === true;
+  world.built.setLights?.(lightsOn);
+  $('#lights-btn').setAttribute('aria-pressed', String(lightsOn));
+  $('#lights-btn').textContent = `Lights ${lightsOn ? 'on' : 'off'} · L`;
+}
+function toggleLights() {
+  if (!connected) return;
+  net?.send({t:'lights', on:!lightsOn});
+}
+$('#lights-btn').addEventListener('click', toggleLights);
+world.onInteract(id => { if (id === 'lights') toggleLights(); });
+
 
 // ── 동작 ──
 function doAction(id) {
@@ -54,6 +73,7 @@ function doAction(id) {
 player.onModeChange((id) => hud.setMode(id));
 hud.onAction(doAction);
 const keyboard = createKeyboard((key) => {
+  if (key.toLowerCase() === 'l') { toggleLights(); return true; }
   const a = place.actions.find((x) => x.key === key);
   if (a) doAction(a.id);
   return Boolean(a);
@@ -65,17 +85,14 @@ const wsUrl = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${locati
 const handlers = {
   welcome(m) {
     me.id = m.id;
-    room = m.room;
-    hud.setRoom(m.room);
-    const u = new URL(location.href);
-    u.searchParams.set('room', m.room);
-    history.replaceState(null, '', u);
+    applyLights(m.lightsOn);
     crowd.clear();
     m.peers.forEach(crowd.add);
     Object.assign(totals, m.stats);
     hud.showTotals(totals);
     hud.setPeopleCount(crowd.remotes.size + 1);
   },
+  lights(m) { applyLights(m.on); hud.toast(`Office lights ${m.on ? 'on' : 'off'}`); },
   join: (m) => crowd.add(m.peer),
   leave: (m) => crowd.remove(m.id),
   moves: (m) => crowd.moves(m.list),
@@ -91,13 +108,15 @@ const handlers = {
   presence(m) { const r = crowd.remotes.get(m.id); if (r) r.availability = m.availability; },
   name(m) { if (m.id === me.id) me.name = m.name; else crowd.rename(m.id, m.name); },
   status(s) {
+    connected = s === 'online';
+    $('#lights-btn').disabled = !connected;
     $('#connection-state').textContent = ({online:'Connected', connecting:'Connecting…',offline:'Reconnecting…',full:'Office full'})[s];
     if (s !== 'online') crowd.clear();
     if (s === 'offline') hud.toast('Connection lost. Reconnecting…');
-    if (s === 'full') hud.toast('All rooms are full. Please try again later.');
+    if (s === 'full') hud.toast('The office is full. Please try again later.');
   },
 };
-const joinMessage = () => ({ place: place.id, room, name: me.name, color: myColor, x: me.x, z: me.z, yaw: me.yaw, availability: $('#availability').value });
+const joinMessage = () => ({ place: place.id, name: me.name, color: myColor, x: me.x, z: me.z, yaw: me.yaw, availability: $('#availability').value });
 
 // ── 화면 ──
 hud.onSound(() => sound.toggle(place.ambient));
@@ -112,7 +131,9 @@ hud.gate(myName, (name) => {
 });
 hud.onPeople(() => [[`${me.name} (you) · ${zoneAt(me.x, me.z)} · ${$('#availability').value}`, myColor], ...[...crowd.remotes.values()].map((r) => [`${r.name} · ${zoneAt(r.tx, r.tz)} · ${r.availability || 'Available'}`, r.color])]);
 $('#availability').addEventListener('change', () => net?.send({t:'presence', availability:$('#availability').value}));
-hud.onRooms(() => room, (no) => { room = no; net?.reconnect(wsUrl()); });
+// Close the previous connection when navigating away, including URL edits.
+addEventListener('pagehide', () => net?.disconnect());
+addEventListener('pageshow', (event) => { if (event.persisted && net) net.reconnect(wsUrl()); });
 
 // ── 매 프레임 ──
 function frame() {

@@ -31,6 +31,7 @@ export class Net {
     ws.onopen = () => {
       if (!current()) return;
       this.retry = RETRY_MIN;
+      this.last = null;
       ws.send(JSON.stringify({ t: 'join', ...this.join() }));
     };
     ws.onmessage = (e) => {
@@ -68,14 +69,20 @@ export class Net {
 
   act(kind) { this.send({ t: 'act', kind }); }
 
-  // 다른 방으로 옮길 때: 예전 연결을 닫고 새로 연다
-  reconnect(url = this.url) {
+  disconnect() {
+    this.stopped = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.timer);
+    this.retryTimer = this.timer = null;
+    this.last = this.pending = null;
     const old = this.ws;
     this.ws = null;
     old?.close();
+  }
+
+  reconnect(url = this.url) {
+    this.disconnect();
     this.url = url;
-    this.last = this.pending = null;
     this.stopped = false;
     this.retry = RETRY_MIN;
     this.open();

@@ -1,4 +1,5 @@
 import { kit } from './kit.js';
+import { createOfficeLights } from './office-lights.js';
 
 export const zones = [
   { name: 'Lounge', x: -8, z: -7 }, { name: 'Kitchen', x: 7, z: -7 },
@@ -86,6 +87,7 @@ export default {
       k.sphere(.75,'#688b57',x,1.2,z);
       colliders.push({x,z,r:.5});
     }
-    return { ground:[ground], colliders, seats, glows:[] };
+    const lighting = createOfficeLights(scene);
+    return { ground:[ground], colliders, seats, glows:[], interactables:[lighting.switchPanel], setLights:lighting.setLights };
   },
 };
