@@ -1,6 +1,6 @@
 // 음원 파일 없이 소리를 합성한다 (저작권 걱정 없음). 장소 설정의 ambient·sounds 이름으로 고른다.
 export function createSound() {
-  let ctx = null, master = null, ambient = null, on = false;
+  let ctx = null, master = null, ambient = null, on = false, musicActive = false;
 
   function ensure() {
     if (ctx) return;
@@ -9,42 +9,35 @@ export function createSound() {
     master.gain.value = 0;
     master.connect(ctx.destination);
   }
-  function noise(seconds = 2) {
-    const buf = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < d.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6; } // 갈색 잡음
-    const src = ctx.createBufferSource();
-    src.buffer = buf; src.loop = true;
-    return src;
-  }
-  function lfo(param, rate, depth, base) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = rate; g.gain.value = depth; param.value = base;
-    o.connect(g).connect(param); o.start();
+  function updateGain() {
+    if (master) master.gain.setTargetAtTime(on && !musicActive ? 0.8 : 0, ctx.currentTime, 0.08);
   }
 
-  // 배경 소리: wind(산바람) waves(파도) hall(넓은 실내 웅웅거림)
+  // 배경 소리: birds(새 지저귐) — 음악을 듣는 동안에는 자동으로 음소거.
   const AMBIENT = {
-    wind() {
-      const n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = 'bandpass'; f.Q.value = 0.6;
-      lfo(f.frequency, 0.07, 250, 500);
-      g.gain.value = 0.18;
-      n.connect(f).connect(g).connect(master); n.start();
-    },
-    waves() {
-      const n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = 'lowpass'; f.frequency.value = 900;
-      lfo(g.gain, 0.11, 0.16, 0.2);
-      n.connect(f).connect(g).connect(master); n.start();
-    },
-    hall() {
-      const g = ctx.createGain(); g.gain.value = 0.035;
-      for (const hz of [110, 165, 220.5]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz; o.connect(g); o.start(); }
-      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
-      g.connect(f).connect(master);
-      AMBIENT.wind();
+    birds() {
+      function chirp() {
+        if (on && !musicActive && ctx.state === 'running') {
+          const t = ctx.currentTime;
+          const base = 1800 + Math.random() * 1400;
+          for (let i = 0; i < 3; i++) {
+            const oscillator = ctx.createOscillator(), gain = ctx.createGain();
+            const start = t + i * 0.18;
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(base, start);
+            oscillator.frequency.exponentialRampToValueAtTime(base * 1.5, start + 0.06);
+            oscillator.frequency.exponentialRampToValueAtTime(base * 0.85, start + 0.14);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.045, start + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+            oscillator.connect(gain).connect(master);
+            oscillator.start(start); oscillator.stop(start + 0.16);
+            oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+          }
+        }
+        setTimeout(chirp, 2200 + Math.random() * 3800);
+      }
+      chirp();
     },
   };
 
@@ -82,12 +75,13 @@ export function createSound() {
 
   return {
     get on() { return on; },
+    setMusicActive(active) { musicActive = Boolean(active); updateGain(); },
     toggle(ambientName) {
       ensure();
       on = !on;
       if (ctx.state === 'suspended') ctx.resume();
-      if (on && !ambient) { ambient = ambientName; AMBIENT[ambientName]?.(); }
-      master.gain.setTargetAtTime(on ? 0.8 : 0, ctx.currentTime, 0.4);
+      if (on && !ambient) { ambient = ambientName; (AMBIENT[ambientName] || AMBIENT.birds)(); }
+      updateGain();
       return on;
     },
     play(name) { if (on && FX[name]) FX[name](); },

@@ -1,5 +1,7 @@
 // 방(room) 관리와 메시지 처리. 네트워크 라이브러리에 묶이지 않게 conn 은 { send(text), close() } 만 쓴다.
 import { POSES, LIMITS, PLACE_RE, KIND_RE, cleanName, cleanColor, clampNum, round2 } from '../public/shared/protocol.js';
+import { parseMusicLink, MUSIC_LIMIT } from '../public/shared/music.js';
+import { updatePlayback, pauseDepartingConductor } from './music-playback.js';
 import { StatsStore } from './stats.js';
 import { checkRate } from './rate-limit.js';
 
@@ -64,7 +66,7 @@ export class Hub {
     const k = this.key(place, room);
     let set = this.rooms.get(k);
     if (!set) this.rooms.set(k, (set = new Set()));
-    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place), lightsOn: set.lightsOn === true }));
+    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place), lightsOn: set.lightsOn === true, music: set.music || [], playback: set.playback || null, serverTime: Date.now() }));
     set.add(peer);
     this.peers.set(conn, peer);
     this.broadcast(peer, { t: 'join', peer: this.public(peer) });
@@ -76,6 +78,8 @@ export class Hub {
     if (!peer) return;
     this.peers.delete(conn);
     const set = this.roomOf(peer);
+    const paused = pauseDepartingConductor(set, peer.id);
+    if (paused) this.broadcast(peer, {t:'playback', state:paused, serverTime:Date.now()});
     set?.delete(peer);
     if (set && !set.size) this.rooms.delete(this.key(peer.place, peer.room));
     else this.broadcast(peer, { t: 'leave', id: peer.id });
@@ -110,6 +114,27 @@ export class Hub {
 
 // 들어온 뒤에 받는 메시지. 여기 없는 종류는 무시한다
 const HANDLERS = {
+  musicControl(hub, peer, m) {
+    if (peer.place !== 'office') return;
+    const room = hub.roomOf(peer);
+    const state = updatePlayback(room, peer.id, m);
+    if (state) hub.broadcast(peer, {t:'playback', state, serverTime:Date.now()}, true);
+    else peer.conn.send(JSON.stringify({t:'playback', state:room.playback || null, serverTime:Date.now()}));
+  },
+  musicAdd(hub, peer, m) {
+    if (peer.place !== 'office') return;
+    const error = message => peer.conn.send(JSON.stringify({t:'musicError', message}));
+    const item = parseMusicLink(m.url);
+    if (!item) return error('Use a valid YouTube or YouTube Music link.');
+    const room = hub.roomOf(peer);
+    const music = room.music || (room.music = []);
+    if (music.some(track => track.key === item.key)) return error('That link is already in the playlist.');
+    if (music.length >= MUSIC_LIMIT) return error('The shared playlist is full (50 links).');
+    const title = typeof m.title === 'string' ? m.title.replace(/[<>\u0000-\u001f\u007f]/g, '').trim().slice(0,80) : '';
+    music.push({...item,title:title || (item.video ? `YouTube track ${item.video}` : 'YouTube playlist'),addedBy:peer.name});
+    hub.broadcast(peer,{t:'music',items:music},true);
+    peer.conn.send(JSON.stringify({t:'musicAdded'}));
+  },
   lights(hub, peer, m) {
     if (peer.place !== 'office' || typeof m.on !== 'boolean') return;
     const room = hub.roomOf(peer);

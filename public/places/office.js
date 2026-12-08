@@ -1,3 +1,4 @@
+import { createSpeaker } from './speaker.js';
 import { kit } from './kit.js';
 import { createOfficeLights } from './office-lights.js';
 
@@ -19,7 +20,7 @@ export default {
   bounds: { minX: -13.5, maxX: 13.5, minZ: -12, maxZ: 13.5 },
   avatar: { skin: '#e9b38a', sash: null, hair: '#302725', robes: ['#688b72', '#d88a6f', '#709cc3', '#b794c7', '#d5b356'] },
   names: { a: ['Happy', 'Quiet', 'Sunny'], b: ['Visitor', 'Neighbour', 'Friend'] },
-  ambient: 'wind', residents: [],
+  ambient: 'birds', residents: [],
   actions: [
     { id: 'wave', label: 'Wave', icon: '👋', key: '1', type: 'gesture' },
     { id: 'coffee', label: 'Cheers', icon: '☕', key: '2', type: 'gesture', counter: '{n} coffee cheers together' },
@@ -88,6 +89,6 @@ export default {
       colliders.push({x,z,r:.5});
     }
     const lighting = createOfficeLights(scene);
-    return { ground:[ground], colliders, seats, glows:[], interactables:[lighting.switchPanel], setLights:lighting.setLights };
+    return { ground:[ground], colliders, seats, glows:[], interactables:[lighting.switchPanel, createSpeaker(scene)], setLights:lighting.setLights };
   },
 };

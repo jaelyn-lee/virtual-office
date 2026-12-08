@@ -45,7 +45,7 @@
       </button>
     </div>
   </header>
-  <aside id="office-info" hidden><b id="current-zone">Entrance</b><button id="lights-btn" type="button" aria-pressed="false" aria-keyshortcuts="l" disabled>Lights off · L</button><span id="connection-state" role="status">Connecting…</span><p>No meetings required.<br>Just a little company.</p></aside><p id="hint" class="hint" hidden>Click or WASD to walk · Click near a chair, then press 5 to sit</p>
+  <aside id="office-info" hidden><b id="current-zone">Entrance</b><button id="lights-btn" type="button" aria-pressed="false" aria-keyshortcuts="l" disabled>Lights off · L</button><button id="music-btn" type="button">Music corner</button><span id="connection-state" role="status">Connecting…</span><p>No meetings required.<br>Just a little company.</p></aside><p id="hint" class="hint" hidden>Click or WASD to walk · Click near a chair, then press 5 to sit</p>
   <p id="toast" class="toast" role="status" aria-live="polite"></p>
   <nav id="actions" class="hud-bottom" aria-label="Office gestures" hidden></nav>
 
@@ -55,6 +55,24 @@
   </dialog>
 
 
+  <section id="music-panel" hidden aria-label="Music corner">
+    <button id="music-expand" type="button">Open playlist</button>
+    <header><div><p class="eyebrow">LOUNGE RADIO</p><h2 id="music-heading">A little music, together.</h2></div><button id="music-close" type="button" aria-label="Collapse playlist and keep listening">−</button></header>
+    <p>One soundtrack for the office. Play and pause are shared; listening and volume are yours.</p>
+    <form id="music-form">
+      <label for="music-link">Paste or drop a YouTube link</label>
+      <input id="music-link" type="url" required maxlength="500" placeholder="https://music.youtube.com/watch?v=…">
+      <label for="music-title-input">Track or playlist title (optional)</label>
+      <input id="music-title-input" maxlength="80" placeholder="A little afternoon jazz">
+      <button type="submit" disabled>Add to playlist</button>
+    </form>
+    <p id="music-message" role="status" aria-live="polite">Nothing plays until you choose to listen.</p>
+    <div class="music-listening"><b id="music-now">Not listening</b><button id="music-stop" type="button" disabled>Stop listening</button></div>
+    <div class="music-room-controls"><button id="music-listen" type="button" disabled>Listen to room</button><button id="music-room-play" type="button" disabled>Play for everyone</button><button id="music-room-pause" type="button" disabled>Pause for everyone</button></div>
+    <div id="music-player"></div>
+    <h3>Shared playlist</h3><ul id="music-list"></ul>
+    <p class="muted">Up to 50 links. This playlist resets when the office empties or the server restarts. Collapse the playlist to keep listening in the mini player. Stop listening turns only your music off. Birdsong is quiet while you listen.</p>
+  </section>
   <script type="module" src="/js/main.js"></script>
 </body>
 </html>

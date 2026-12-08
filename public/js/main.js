@@ -8,6 +8,7 @@ import { createSound } from './sound.js';
 import { createPlayer } from './player.js';
 import { createCrowd } from './crowd.js';
 import { createKeyboard } from './input.js';
+import { createMusic } from './ui/music.js';
 import { createHud } from './ui/hud.js';
 import { createLabels } from './ui/labels.js';
 import { $, fmt, pick } from './ui/dom.js';
@@ -56,7 +57,8 @@ function toggleLights() {
   net?.send({t:'lights', on:!lightsOn});
 }
 $('#lights-btn').addEventListener('click', toggleLights);
-world.onInteract(id => { if (id === 'lights') toggleLights(); });
+const music = createMusic({send: message => net?.send(message), onAudio: active => sound.setMusicActive(active)});
+world.onInteract(id => { if (id === 'lights') toggleLights(); if (id === 'music' && connected) music.open(); });
 
 
 // ── 동작 ──
@@ -86,12 +88,19 @@ const handlers = {
   welcome(m) {
     me.id = m.id;
     applyLights(m.lightsOn);
+    music.identify(m.id);
+    music.update(m.music || []);
+    music.playback(m.playback, m.serverTime);
     crowd.clear();
     m.peers.forEach(crowd.add);
     Object.assign(totals, m.stats);
     hud.showTotals(totals);
     hud.setPeopleCount(crowd.remotes.size + 1);
   },
+  playback(m) { music.playback(m.state, m.serverTime); },
+  music(m) { music.update(m.items); },
+  musicError(m) { music.error(m.message); },
+  musicAdded() { music.added(); },
   lights(m) { applyLights(m.on); hud.toast(`Office lights ${m.on ? 'on' : 'off'}`); },
   join: (m) => crowd.add(m.peer),
   leave: (m) => crowd.remove(m.id),
@@ -109,6 +118,7 @@ const handlers = {
   name(m) { if (m.id === me.id) me.name = m.name; else crowd.rename(m.id, m.name); },
   status(s) {
     connected = s === 'online';
+    music.connected(connected);
     $('#lights-btn').disabled = !connected;
     $('#connection-state').textContent = ({online:'Connected', connecting:'Connecting…',offline:'Reconnecting…',full:'Office full'})[s];
     if (s !== 'online') crowd.clear();
@@ -132,7 +142,7 @@ hud.gate(myName, (name) => {
 hud.onPeople(() => [[`${me.name} (you) · ${zoneAt(me.x, me.z)} · ${$('#availability').value}`, myColor], ...[...crowd.remotes.values()].map((r) => [`${r.name} · ${zoneAt(r.tx, r.tz)} · ${r.availability || 'Available'}`, r.color])]);
 $('#availability').addEventListener('change', () => net?.send({t:'presence', availability:$('#availability').value}));
 // Close the previous connection when navigating away, including URL edits.
-addEventListener('pagehide', () => net?.disconnect());
+addEventListener('pagehide', () => { net?.disconnect(); music.stop(); });
 addEventListener('pageshow', (event) => { if (event.persisted && net) net.reconnect(wsUrl()); });
 
 // ── 매 프레임 ──
