@@ -45,7 +45,7 @@ export class Hub {
     for (const p of this.roomOf(peer) ?? []) if (includeSelf || p !== peer) p.conn.send(text);
   }
 
-  public(p) { return { id: p.id, name: p.name, color: p.color, x: p.x, z: p.z, yaw: p.yaw, pose: p.pose }; }
+  public(p) { return { id: p.id, name: p.name, color: p.color, x: p.x, z: p.z, yaw: p.yaw, pose: p.pose, availability: p.availability }; }
 
   join(conn, msg) {
     const place = PLACE_RE.test(String(msg.place)) ? msg.place : DEFAULT_PLACE;
@@ -55,6 +55,7 @@ export class Hub {
       id: this.nextId++, conn, place, room,
       name: cleanName(msg.name), color: cleanColor(msg.color),
       x: round2(clampNum(msg.x, LIMITS.bound)), z: round2(clampNum(msg.z, LIMITS.bound)), yaw: round2(clampNum(msg.yaw, LIMITS.yaw)), pose: 'stand',
+      availability: ['Available','Focus','Away'].includes(msg.availability) ? msg.availability : 'Available',
       dirty: false, win: 0, winCount: 0,
     };
     const k = this.key(place, room);
@@ -106,6 +107,11 @@ export class Hub {
 
 // 들어온 뒤에 받는 메시지. 여기 없는 종류는 무시한다
 const HANDLERS = {
+  presence(hub, peer, m) {
+    if (!['Available','Focus','Away'].includes(m.availability)) return;
+    peer.availability = m.availability;
+    hub.broadcast(peer, {t:'presence', id:peer.id, availability:peer.availability}, true);
+  },
   move(hub, peer, m) {
     peer.x = round2(clampNum(m.x, LIMITS.bound));
     peer.z = round2(clampNum(m.z, LIMITS.bound));

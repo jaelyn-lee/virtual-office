@@ -1,7 +1,7 @@
 {
-  "name": "online-temple-starter",
+  "name": "virtual-office",
   "version": "0.2.0",
-  "description": "여러 사람이 함께 들어와 쉬어 가는 3D 온라인 공간(절·성당·해변) 스타터",
+  "description": "A quiet multiplayer office for remote teams, based on online-temple-starter",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -83,3 +83,21 @@ dialog li button { all: unset; display: flex; justify-content: space-between; wi
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [hidden] { display: none !important; }
+
+/* Office identity */
+:root { --ink:#f5f5ed; --muted:#d1dbd3; --glass:rgba(26,49,41,.91); --accent:#d5e69b; font-family:Inter,system-ui,sans-serif; }
+.gate-card { width:min(440px,100%); text-align:left; padding:36px; border-radius:24px; }
+.gate h1 { letter-spacing:-.04em; font-size:44px; line-height:1.05; margin:14px 0; }
+.eyebrow { font-size:12px; letter-spacing:.14em; color:var(--accent); }
+.gate-tagline { line-height:1.6; font-size:17px; }
+.field,.gate-hint,.act { font-size:14px; }
+.gate-hint { line-height:1.6; }
+select { font:inherit; color:var(--ink); background:#28493b; border:1px solid #718a7c; border-radius:9px; padding:9px; }
+.status-label { font-size:14px; padding-left:8px; }
+.tag.me::before { content:'you'; }
+#office-info { position:fixed; top:100px; left:20px; padding:20px; border-radius:16px; background:var(--glass); }
+#office-info b,#office-info span { display:block; }
+#office-info span { font-size:14px; color:var(--accent); margin-top:6px; }
+#office-info p { font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:0; }
+dialog { background:#233e33; }
+@media(max-width:600px) { #office-info { top:85px; padding:12px; } #office-info p { display:none; } .act { min-width:56px; font-size:12px; padding:8px 5px; } .status-label { font-size:0; } .status-label select {font-size:14px;max-width:100px;} .gate-card { padding:24px; } #hint { top:auto;bottom:120px;padding:0 15px; } #room-btn b {font-size:14px;} }

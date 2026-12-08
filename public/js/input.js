@@ -5,7 +5,7 @@ const MOVE = { w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-
 export function createKeyboard(onKey) {
   const held = new Set();
   addEventListener('keydown', (e) => {
-    if (e.target.closest?.('input, textarea, dialog')) return;
+    if (e.target.closest?.('input, textarea, select, dialog')) return;
     if (!e.repeat && onKey(e.key)) return;
     held.add(e.key.toLowerCase());
   });

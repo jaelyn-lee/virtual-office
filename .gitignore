@@ -2,3 +2,8 @@ node_modules/
 data/*.json
 test/e2e/out/
 .DS_Store
+
+# Private research and employer-specific layouts
+private/
+.env
+.env.*

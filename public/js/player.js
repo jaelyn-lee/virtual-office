@@ -50,7 +50,7 @@ export function createPlayer({ world, place, color, name, labels }) {
       const a = actions.get(id);
       if (!a) return null;
       stopWalking();
-      if (a.type === 'gesture') { me.avatar.gesture(t); return a; }
+      if (a.type === 'gesture') { me.avatar.gesture(t, a.id); return a; }
       setMode(me.mode === a.id ? null : a.id, t);
       return null;
     },
@@ -86,7 +86,7 @@ export function createPlayer({ world, place, color, name, labels }) {
         }
       }
       const root = me.avatar.root;
-      root.position.set(me.x, world.heightAt(me.x, me.z), me.z);
+      root.position.set(me.x, world.heightAt(me.x, me.z) + (me.pose === 'sit' ? .4 : 0), me.z);
       root.rotation.y = me.yaw;
       me.avatar.animate(t, dt, me.pose);
       labels.place(me.label, root);

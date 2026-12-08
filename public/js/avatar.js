@@ -121,6 +121,13 @@ export function makeAvatar(look) {
       aL.rotation.x = armX; aR.rotation.x = armX;
     }
     aL.rotation.z = -armZ; aR.rotation.z = armZ;
+    if (state.gesture != null) {
+      const elapsed = t - state.gesture;
+      if (state.kind === 'wave') { aR.rotation.z = -2.4 + Math.sin(elapsed*14)*.3; aR.rotation.x = 0; aL.rotation.z = -.12; }
+      if (state.kind === 'coffee') { aR.rotation.x = -1.9; aR.rotation.z = -.3; aL.rotation.x = -.1; }
+      if (state.kind === 'highfive') { aR.rotation.x = -2.8; aR.rotation.z = -.3; }
+      if (state.kind === 'clap') { aL.rotation.z = -.55 + Math.sin(elapsed*18)*.18; aR.rotation.z = -aL.rotation.z; }
+    }
     lL.rotation.x = legX[0]; lR.rotation.x = legX[1];
     lL.position.y = lR.position.y = 0.32 + (legX[0] < -1 ? bodyY + 0.02 : 0);
   }
@@ -128,7 +135,8 @@ export function makeAvatar(look) {
   return {
     root,
     animate,
-    gesture(t) { state.gesture = t; },
+    setColor(color) { const old = torso.material; const next = mat(color); root.traverse(o => { if (o.isMesh && o.material === old) o.material = next; }); },
+    gesture(t, kind) { state.gesture = t; state.kind = kind; },
     bow(t) { state.bowAt = t; },
     // 도형·재질은 다른 캐릭터와 나눠 쓰므로 지우지 않는다. 장면에서 빼기만 하면 된다
     dispose() { root.removeFromParent(); },

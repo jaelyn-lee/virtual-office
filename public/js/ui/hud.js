@@ -5,7 +5,7 @@ import { LIMITS } from '../../shared/protocol.js';
 
 export function createHud(place, placeId) {
   // ── 입장 화면 ──
-  document.title = `${place.title}, 잠깐 쉬어가요`;
+  document.title = `${place.title}, virtual office`;
   $('#gate-title').textContent = place.title;
   $('#gate-tagline').textContent = place.tagline;
   $('#place-name').textContent = place.title;
@@ -25,15 +25,15 @@ export function createHud(place, placeId) {
   for (const d of document.querySelectorAll('dialog')) d.querySelector('.close').addEventListener('click', () => d.close());
 
   return {
-    /** 들어가기 버튼. onEnter(이름) */
+    /** Enter the office 버튼. onEnter(이름) */
     gate(defaultName, onEnter) {
       const input = $('#gate-name'), enter = $('#gate-enter');
       input.value = defaultName;
       enter.disabled = false;
-      enter.textContent = '들어가기';
+      enter.textContent = 'Enter the office';
       enter.addEventListener('click', () => {
         $('#gate').hidden = true;
-        for (const el of ['.hud-top', '#actions', '#hint']) $(el).hidden = false;
+        for (const el of ['.hud-top', '#actions', '#hint', '#office-info']) $(el).hidden = false;
         setTimeout(() => { $('#hint').style.opacity = 0; }, 9000);
         onEnter(input.value.trim() || defaultName);
       }, { once: true });
@@ -53,7 +53,7 @@ export function createHud(place, placeId) {
     setRoom(no) { $('#room-no').textContent = no; },
     setPeopleCount(n) {
       $('#people-count').textContent = n;
-      $('#people-btn').setAttribute('aria-label', `같이 있는 사람 ${n}명 보기`);
+      $('#people-btn').setAttribute('aria-label', `See ${n} people here`);
     },
     /** rows: () => [[이름, 색]] */
     onPeople(rows) {
@@ -66,13 +66,13 @@ export function createHud(place, placeId) {
     onRooms(current, onPick) {
       $('#room-btn').addEventListener('click', async () => {
         let res;
-        try { res = await fetch(`/api/rooms?place=${encodeURIComponent(place.id)}`).then((r) => r.json()); } catch { return this.toast('방 목록을 불러오지 못했습니다'); }
+        try { res = await fetch(`/api/rooms?place=${encodeURIComponent(place.id)}`).then((r) => r.json()); } catch { return this.toast('Could not load rooms'); }
         const used = new Set(res.rooms.map((r) => r.room));
         let empty = 1; while (used.has(empty)) empty++;
         const now = current();
         const rows = [...res.rooms, { room: empty, count: 0 }].sort((a, b) => a.room - b.room);
         $('#room-list').innerHTML = rows.map((r) => `<li><button data-room="${r.room}" ${r.room === now ? 'aria-current="true"' : ''}>
-    <span>${r.room}번 방${r.room === now ? ' · 지금 있는 곳' : ''}</span><span>${r.count}/${res.capacity}</span></button></li>`).join('');
+    <span>Room ${r.room}${r.room === now ? ' · you are here' : ''}</span><span>${r.count}/${res.capacity}</span></button></li>`).join('');
         $('#room-dlg').showModal();
       });
       $('#room-list').addEventListener('click', (e) => {
@@ -85,7 +85,7 @@ export function createHud(place, placeId) {
     /** toggle: () => 켜졌는지 */
     onSound(toggle) {
       const b = $('#sound-btn');
-      const sync = (on) => { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기'); };
+      const sync = (on) => { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Disable sound' : 'Enable sound'); };
       b.addEventListener('click', () => sync(toggle()));
       return sync;
     },

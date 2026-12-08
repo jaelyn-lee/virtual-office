@@ -6,20 +6,21 @@ const smooth = (x) => x * x * (3 - 2 * x);
 const SUN_DAY = new THREE.Color('#fff3dc'), SUN_NIGHT = new THREE.Color('#9fb2ff');
 
 /** 밤 정도(0 낮 ~ 1 밤). 5~7시 새벽, 18~20시 저녁에 천천히 바뀐다 */
-export function nightAmount(date = new Date()) {
-  const h = date.getHours() + date.getMinutes() / 60;
+export function nightAmount(date = new Date(), timeZone) {
+  const parts = timeZone ? new Intl.DateTimeFormat('en-GB', {timeZone, hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(date) : null;
+  const h = parts ? Number(parts.find(p => p.type === 'hour').value) + Number(parts.find(p => p.type === 'minute').value)/60 : date.getHours() + date.getMinutes()/60;
   if (h >= 7 && h < 18) return 0;
   if (h >= 20 || h < 5) return 1;
   return h < 7 ? 1 - smooth((h - 5) / 2) : smooth((h - 18) / 2);
 }
 
 /** ?time=day|night 로 고정할 수 있다 */
-export function createDaylight({ scene, renderer, hemi, sun, sky, glows = [], forced = null }) {
+export function createDaylight({ scene, renderer, hemi, sun, sky, glows = [], forced = null, timeZone }) {
   const day = { top: new THREE.Color(sky.day.top), fog: new THREE.Color(sky.day.fog), ground: new THREE.Color(sky.day.ground) };
   const night = { top: new THREE.Color(sky.night.top), fog: new THREE.Color(sky.night.fog), ground: new THREE.Color(sky.night.ground) };
 
   return function apply(date) {
-    const n = forced === 'night' ? 1 : forced === 'day' ? 0 : nightAmount(date);
+    const n = forced === 'night' ? 1 : forced === 'day' ? 0 : nightAmount(date, timeZone);
     scene.background.lerpColors(day.top, night.top, n);
     scene.fog.color.lerpColors(day.fog, night.fog, n);
     hemi.color.copy(scene.background);

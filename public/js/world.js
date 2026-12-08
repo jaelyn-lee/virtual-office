@@ -33,7 +33,7 @@ export function createWorld(canvas, place, { time = null } = {}) {
   const built = place.build({ THREE, scene });
 
   // ── 카메라 ──
-  const cam = { yaw: place.spawn.yaw ?? 0, pitch: 0.32, dist: 7, target: new THREE.Vector3() };
+  const cam = { yaw: place.spawn.yaw ?? 0, pitch: 0.7, dist: 17, target: new THREE.Vector3() };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), want = new THREE.Vector3();
   let onGroundClick = () => {};
   createControls(canvas, cam, (cx, cy) => {
@@ -62,7 +62,7 @@ export function createWorld(canvas, place, { time = null } = {}) {
   resize();
 
   // ── 낮/밤 ──
-  const daylight = createDaylight({ scene, renderer, hemi, sun, sky: place.sky, glows: built.glows, forced: time });
+  const daylight = createDaylight({ scene, renderer, hemi, sun, sky: place.sky, glows: built.glows, forced: time, timeZone: place.timeZone });
   let night = daylight();
   setInterval(() => { night = daylight(); }, DAYLIGHT_MS);
 

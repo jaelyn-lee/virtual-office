@@ -11,6 +11,7 @@ import { createKeyboard } from './input.js';
 import { createHud } from './ui/hud.js';
 import { createLabels } from './ui/labels.js';
 import { $, fmt, pick } from './ui/dom.js';
+import { zoneAt } from '../places/office.js';
 import { cleanName } from '../shared/protocol.js';
 
 const params = new URLSearchParams(location.search);
@@ -21,8 +22,9 @@ const place = (await import(`../places/${placeId}.js`)).default;
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('visitor') || '{}'); } catch {}
 const myName = saved.name || `${pick(place.names.a)} ${pick(place.names.b)}`;
-const myColor = place.avatar.robes.includes(saved.color) ? saved.color : pick(place.avatar.robes);
+let myColor = place.avatar.robes.includes(saved.color) ? saved.color : pick(place.avatar.robes);
 
+$('#gate-color').value = myColor;
 const hud = createHud(place, placeId);
 const world = createWorld($('#view'), place, { time: params.get('time') });
 world.cam.yaw = place.spawn.yaw ?? 0;
@@ -41,6 +43,11 @@ let room = Number(params.get('room')) || null;
 // ── 동작 ──
 function doAction(id) {
   if (!net) return;
+  if (id === 'sit' && me.mode !== 'sit') {
+    const seat = world.built.seats?.find(s => Math.hypot(me.x-s.x,me.z-s.z) < 1.5);
+    if (!seat) { hud.toast('Walk close to a chair to sit down'); return; }
+    me.x = seat.x; me.z = seat.z; me.yaw = seat.yaw;
+  }
   const a = player.trigger(id, clock.getElapsed());
   if (a) { sound.play(a.sound); net.act(a.id); }
 }
@@ -76,27 +83,35 @@ const handlers = {
     totals[m.kind] = m.total;
     hud.showTotals(totals);
     world.built.onAct?.(m.kind);
+    if (m.id !== me.id) hud.toast(`${crowd.remotes.get(m.id)?.name || 'Someone'}: ${player.actions.get(m.kind)?.label || m.kind}`);
     const a = player.actions.get(m.kind);
     if (m.id === me.id) { if (a?.counter) hud.toast(a.counter.replace('{n}', fmt(m.total))); return; }
     crowd.perform(m.id, a, clock.getElapsed());
   },
+  presence(m) { const r = crowd.remotes.get(m.id); if (r) r.availability = m.availability; },
   name(m) { if (m.id === me.id) me.name = m.name; else crowd.rename(m.id, m.name); },
   status(s) {
-    if (s === 'offline') hud.toast('연결이 끊겼습니다. 다시 잇는 중');
-    if (s === 'full') hud.toast('모든 방이 찼습니다. 잠시 뒤에 다시 와 주세요');
+    $('#connection-state').textContent = ({online:'Connected', connecting:'Connecting…',offline:'Reconnecting…',full:'Office full'})[s];
+    if (s !== 'online') crowd.clear();
+    if (s === 'offline') hud.toast('Connection lost. Reconnecting…');
+    if (s === 'full') hud.toast('All rooms are full. Please try again later.');
   },
 };
-const joinMessage = () => ({ place: place.id, room, name: me.name, color: myColor, x: me.x, z: me.z, yaw: me.yaw });
+const joinMessage = () => ({ place: place.id, room, name: me.name, color: myColor, x: me.x, z: me.z, yaw: me.yaw, availability: $('#availability').value });
 
 // ── 화면 ──
-const syncSound = hud.onSound(() => sound.toggle(place.ambient));
+hud.onSound(() => sound.toggle(place.ambient));
 hud.gate(myName, (name) => {
   me.name = cleanName(name);
+  myColor = $('#gate-color').value;
+  me.avatar.setColor(myColor);
+  me.color = myColor;
   try { localStorage.setItem('visitor', JSON.stringify({ name: me.name, color: myColor })); } catch {}
-  if (!sound.on) syncSound(sound.toggle(place.ambient));
+
   net = new Net({ url: wsUrl(), join: joinMessage, on: handlers });
 });
-hud.onPeople(() => [[`${me.name} (나)`, myColor], ...[...crowd.remotes.values()].map((r) => [r.name, r.color])]);
+hud.onPeople(() => [[`${me.name} (you) · ${zoneAt(me.x, me.z)} · ${$('#availability').value}`, myColor], ...[...crowd.remotes.values()].map((r) => [`${r.name} · ${zoneAt(r.tx, r.tz)} · ${r.availability || 'Available'}`, r.color])]);
+$('#availability').addEventListener('change', () => net?.send({t:'presence', availability:$('#availability').value}));
 hud.onRooms(() => room, (no) => { room = no; net?.reconnect(wsUrl()); });
 
 // ── 매 프레임 ──
@@ -108,7 +123,8 @@ function frame() {
   if (fired) { sound.play(fired.sound); net?.act(fired.id); }
   net?.move(me.x, me.z, me.yaw, me.pose);
   crowd.update(t, dt);
-  if (!net) world.cam.yaw += dt * 0.05; // 들어가기 전에는 천천히 돌며 둘러본다
+  $('#current-zone').textContent = zoneAt(me.x, me.z);
+  if (!net && !matchMedia('(prefers-reduced-motion: reduce)').matches) world.cam.yaw += dt * 0.05; // 들어가기 전에는 천천히 돌며 둘러본다
   world.follow(me.avatar.root.position, dt);
   world.render(t, dt);
   requestAnimationFrame(frame);

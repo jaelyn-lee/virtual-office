@@ -51,7 +51,7 @@ export function createCrowd({ world, place, labels, onChange }) {
     perform(id, action, t) {
       const r = remotes.get(id);
       if (!r || !action) return;
-      if (action.bow) r.avatar.bow(t); else if (action.type === 'gesture') r.avatar.gesture(t);
+      if (action.bow) r.avatar.bow(t); else if (action.type === 'gesture') r.avatar.gesture(t, action.id);
     },
     update(t, dt) {
       const k = 1 - Math.exp(-dt * 10);
@@ -60,7 +60,7 @@ export function createCrowd({ world, place, labels, onChange }) {
         const moving = Math.hypot(r.tx - p.x, r.tz - p.z) > 0.04;
         p.x += (r.tx - p.x) * k;
         p.z += (r.tz - p.z) * k;
-        p.y = world.heightAt(p.x, p.z);
+        p.y = world.heightAt(p.x, p.z) + (r.pose === 'sit' ? .4 : 0);
         root.rotation.y += angleDelta(root.rotation.y, r.tyaw) * k;
         r.avatar.animate(t, dt, moving ? 'walk' : r.pose === 'walk' ? 'stand' : r.pose);
         labels.place(r.label, root);
