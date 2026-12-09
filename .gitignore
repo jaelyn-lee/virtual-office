@@ -7,3 +7,7 @@ test/e2e/out/
 private/
 .env
 .env.*
+
+# Blender backup saves
+*.blend1
+*.blend2

@@ -139,3 +139,15 @@ dialog { background:#233e33; }
 #music-panel.compact #music-stop {flex-shrink:0;}
 
 .music-room-controls {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+
+.language-field {margin-top:12px;}
+.gate {overflow-y:auto;}
+@media(max-height:780px) {.gate-card {padding:20px 24px;} .gate h1 {font-size:34px;} .gate-tagline {margin-bottom:14px;} }
+.hud-bottom {max-width:calc(100% - 24px);overflow-x:auto;}
+html[lang="ko"] .gate h1 {letter-spacing:-.03em;}
+html[lang="ko"] .act {min-width:72px;}
+html[lang="ko"] .tag.me::before {content:'나';}
+
+.stage-action { pointer-events:auto; padding:12px 18px; background:var(--accent, #d9e99a); color:#203b30; border:1px solid #6b826c; font:600 15px system-ui; cursor:pointer; box-shadow:0 4px 18px #0004; }
+.stage-action:disabled { background:#d3d6cb; color:#555e56; cursor:default; }
+.stage-action:focus-visible { outline:3px solid white; outline-offset:3px; }

@@ -1,4 +1,5 @@
 // 입장 화면과 들어온 뒤 화면(버튼·알림·대화상자). 3D 와 서버는 모르고 콜백만 부른다.
+import {t} from '../i18n.js';
 import { $, fmt, esc } from './dom.js';
 import { PLACES } from '../../places/index.js';
 import { LIMITS } from '../../shared/protocol.js';
@@ -7,7 +8,7 @@ export function createHud(place, placeId) {
   // ── 입장 화면 ──
   document.title = `${place.title}, virtual office`;
   $('#gate-title').textContent = place.title;
-  $('#gate-tagline').textContent = place.tagline;
+  $('#gate-tagline').textContent = t(place.tagline);
   $('#place-name').textContent = place.title;
   $('#gate-name').maxLength = LIMITS.nameLength;
   $('#gate-places').innerHTML = PLACES.length > 1
@@ -30,7 +31,7 @@ export function createHud(place, placeId) {
       const input = $('#gate-name'), enter = $('#gate-enter');
       input.value = defaultName;
       enter.disabled = false;
-      enter.textContent = 'Enter the office';
+      enter.textContent = t('Enter the office');
       enter.addEventListener('click', () => {
         $('#gate').hidden = true;
         for (const el of ['.hud-top', '#actions', '#hint', '#office-info']) $(el).hidden = false;
@@ -45,14 +46,14 @@ export function createHud(place, placeId) {
     showTotals(totals) { for (const [id, el] of countEl) el.textContent = totals[id] ? fmt(totals[id]) : ''; },
     toast(text) {
       const el = $('#toast');
-      el.textContent = text;
+      el.textContent = t(text);
       el.classList.add('on');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
     },
     setPeopleCount(n) {
       $('#people-count').textContent = n;
-      $('#people-btn').setAttribute('aria-label', `See ${n} people here`);
+      $('#people-btn').setAttribute('aria-label', t(`See ${n} people here`));
     },
     /** rows: () => [[이름, 색]] */
     onPeople(rows) {
@@ -64,7 +65,7 @@ export function createHud(place, placeId) {
     /** toggle: () => 켜졌는지 */
     onSound(toggle) {
       const b = $('#sound-btn');
-      const sync = (on) => { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Disable sound' : 'Enable sound'); };
+      const sync = (on) => { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t(on ? 'Disable sound' : 'Enable sound')); };
       b.addEventListener('click', () => sync(toggle()));
       return sync;
     },

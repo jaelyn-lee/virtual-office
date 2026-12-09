@@ -1,3 +1,5 @@
+import { STAGE, onStage } from '../shared/stage.js';
+import {t} from '../js/i18n.js';
 import { createSpeaker } from './speaker.js';
 import { kit } from './kit.js';
 import { createOfficeLights } from './office-lights.js';
@@ -18,15 +20,16 @@ export default {
   sky: { day: { top: '#b8d7df', fog: '#dce8e3', ground: '#aab5ad' }, night: { top: '#24334b', fog: '#33475a', ground: '#718078' } },
   spawn: { x: -4, z: 11, yaw: 0 },
   bounds: { minX: -13.5, maxX: 13.5, minZ: -12, maxZ: 13.5 },
-  avatar: { skin: '#e9b38a', sash: null, hair: '#302725', robes: ['#688b72', '#d88a6f', '#709cc3', '#b794c7', '#d5b356'] },
+  avatar: { skin: '#e9b38a', sash: null, hair: '#302725', robes: ['#f5f5ed', '#688b72', '#d88a6f', '#709cc3', '#b794c7', '#d5b356'] },
   names: { a: ['Happy', 'Quiet', 'Sunny'], b: ['Visitor', 'Neighbour', 'Friend'] },
   ambient: 'birds', residents: [],
   actions: [
-    { id: 'wave', label: 'Wave', icon: '👋', key: '1', type: 'gesture' },
-    { id: 'coffee', label: 'Cheers', icon: '☕', key: '2', type: 'gesture', counter: '{n} coffee cheers together' },
-    { id: 'highfive', label: 'High-five', icon: '🙌', key: '3', type: 'gesture', counter: '{n} high-fives together' },
-    { id: 'clap', label: 'Clap', icon: '👏', key: '4', type: 'gesture' },
-    { id: 'sit', label: 'Sit / stand', icon: '🪑', key: '5', type: 'pose', pose: 'sit' },
+    { id: 'wave', label: t('Wave'), icon: '👋', key: '1', type: 'gesture' },
+    { id: 'coffee', label: t('Cheers'), icon: '☕', key: '2', type: 'gesture', counter: t('{n} coffee cheers together') },
+    { id: 'highfive', label: t('High-five'), icon: '🙌', key: '3', type: 'gesture', counter: t('{n} high-fives together') },
+    { id: 'clap', label: t('Clap'), icon: '👏', key: '4', type: 'gesture' },
+    { id: 'hit', label: t('Hit'), icon: '🫳', key: '6', type: 'gesture' },
+    { id: 'sit', label: t('Sit / stand'), icon: '🪑', key: '5', type: 'pose', pose: 'sit' },
   ],
   build({ scene }) {
     const k = kit(scene), colliders = [], seats = [];
@@ -80,15 +83,15 @@ export default {
     solid(.2,1,5,'#8da8aa',12.5,1);
     k.box(.15,1.2,2.4,'#304853',12.3,1.2,1);
     k.box(10,.025,6,'#ceb18b',7,0,10);
-    solid(6,.3,1.8,'#8f7862',7,12);
+    solid(STAGE.width,STAGE.height,STAGE.depth,'#8f7862',STAGE.x,STAGE.z);
     for (const z of [8,10]) for (const x of [5,7,9]) chair(x,z);
-    for (const zone of zones) k.sign(zone.name,{ x:zone.x,y:2.6,z:zone.z-2,w:3.2,h:.65,bg:'#f2eee3',fg:'#355648',font:'600 140px sans-serif' });
+    for (const zone of zones) k.sign(t(zone.name),{ x:zone.x,y:2.6,z:zone.z-2,w:3.2,h:.65,bg:'#f2eee3',fg:'#355648',font:'600 140px sans-serif' });
     for (const [x,z] of [[-12,-11],[12,-11],[1,-3],[1,6],[-12,12],[12,13]]) {
       k.cyl(.45,.65,'#bb8767',x,0,z);
       k.sphere(.75,'#688b57',x,1.2,z);
       colliders.push({x,z,r:.5});
     }
     const lighting = createOfficeLights(scene);
-    return { ground:[ground], colliders, seats, glows:[], interactables:[lighting.switchPanel, createSpeaker(scene)], setLights:lighting.setLights };
+    return { heightAt:(x,z)=>onStage(x,z)?STAGE.height:0, ground:[ground], colliders, seats, glows:[], interactables:[lighting.switchPanel, createSpeaker(scene)], setLights:lighting.setLights };
   },
 };

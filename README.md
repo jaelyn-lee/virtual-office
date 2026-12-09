@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Open http://localhost:8787 in two browser windows to try multiplayer. Use separate browser profiles for separate remembered identities. People on other machines need access to the same running server; localhost is only your machine.
+Open http://localhost:3001 in two browser windows to try multiplayer. Use separate browser profiles for separate remembered identities. People on other machines need access to the same running server; localhost is only your machine.
 
 ```sh
 npm test
@@ -64,3 +64,9 @@ Review staged files before committing; never force-add `private/`. See `docs/UPS
 ## Validation
 
 Server/protocol tests cover connections, room separation, movement, static file boundaries, rate limits, status propagation and Auckland lighting. The new office has not yet been visually checked in a browser; desktop/mobile interaction and visual QA are still required before sharing it with colleagues.
+
+## Gesture editing and languages
+
+The entry card includes an English / 한국어 selector below the avatar colour. Language is saved locally; changing it reloads the entry screen while preserving the entered name and colour. Interface text, actions and zone signs follow the selected language; names and user-supplied music titles are preserved.
+
+Wave, cheers, high-five, clap and Hit use sampled keyframes exported from `assets/blender/avatar-actions.blend`. See `assets/blender/README.md` for Blender editing and export instructions. Hit (key 6) is a playful overhead tap on the closest other avatar within 1 metre, with a 1.5-second server cooldown and a brief head-duck reaction. It does not affect health or disconnect anyone. Walking and sit/stand remain procedural.

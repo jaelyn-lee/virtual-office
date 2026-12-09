@@ -17,6 +17,7 @@ export function createCrowd({ world, place, labels, onChange }) {
   function add(p) {
     if (remotes.has(p.id)) return;
     const avatar = makeAvatar({ ...place.avatar, robe: p.color });
+    avatar.setStageAction(p.stageAction ?? null);
     avatar.root.position.set(p.x, world.heightAt(p.x, p.z), p.z);
     avatar.root.rotation.y = p.yaw;
     world.scene.add(avatar.root);

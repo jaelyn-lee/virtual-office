@@ -1,81 +1,42 @@
-// 기본 도형으로 만든 2등신 캐릭터. 모델 파일 없이 색만 바꿔 장소마다 다른 옷을 입힌다.
+// Blender-authored character: shared geometry, individual shirt colours and joint poses.
 import * as THREE from 'three';
+import { sampleGesture } from './gesture-sampling.js';
 
-// 모든 캐릭터가 같은 도형과 같은 색 재질을 나눠 쓴다. 사람이 늘어도 GPU 에 올라가는 것은 그대로다
-const GEO = {
-  torso: new THREE.CylinderGeometry(0.2, 0.3, 0.52, 18),
-  sash: new THREE.CylinderGeometry(0.205, 0.305, 0.5, 18, 1, true, -0.4, 2.2),
-  head: new THREE.SphereGeometry(0.29, 28, 20),
-  hair: new THREE.SphereGeometry(0.3, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
-  eye: new THREE.SphereGeometry(0.028, 10, 8),
-  arm: new THREE.CapsuleGeometry(0.075, 0.26, 4, 10),
-  hand: new THREE.SphereGeometry(0.06, 12, 10),
-  leg: new THREE.CylinderGeometry(0.075, 0.08, 0.28, 10),
-  foot: new THREE.BoxGeometry(0.12, 0.06, 0.18),
-};
-const mats = new Map();
-const mat = (color, o = {}) => {
-  const key = `${color}|${o.side ?? ''}`;
-  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o }));
-  return mats.get(key);
-};
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+let template;
+export async function loadAvatarModel(data) {
+  const loader = new GLTFLoader();
+  const gltf = data ? await loader.parseAsync(data, '') : await loader.loadAsync('/models/office-character.glb');
+  template = gltf.scene.getObjectByName('OfficeCharacter');
+  for (const name of ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'KneeLeft', 'KneeRight']) {
+    if (!template?.getObjectByName(name)) throw new Error(`Character model is missing ${name}`);
+  }
+}
+const mugGeometry = new THREE.CylinderGeometry(.06,.045,.11,16);
+const handleGeometry = new THREE.TorusGeometry(.04,.012,6,12);
+const mugMaterial = new THREE.MeshStandardMaterial({color:'#f5eee0'});
 
-// look = { skin, robe, sash, hair } (hair 가 없으면 민머리)
 export function makeAvatar(look) {
-  const root = new THREE.Group();
-  const body = new THREE.Group(); // 절할 때 앞으로 숙는 부분
-  root.add(body);
-  const robe = mat(look.robe), skin = mat(look.skin);
-
-  const torso = new THREE.Mesh(GEO.torso, robe);
-  torso.position.y = 0.56;
-  body.add(torso);
-  if (look.sash) {
-    const sash = new THREE.Mesh(GEO.sash, mat(look.sash, { side: THREE.DoubleSide }));
-    sash.position.y = 0.56;
-    body.add(sash);
-  }
-  const head = new THREE.Mesh(GEO.head, skin);
-  head.position.y = 1.08;
-  body.add(head);
-  if (look.hair) {
-    const hair = new THREE.Mesh(GEO.hair, mat(look.hair));
-    hair.position.y = 1.1;
-    hair.rotation.x = -0.25;
-    body.add(hair);
-  }
-  // 눈 두 개 (앞 = +z)
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(GEO.eye, mat('#2a2522'));
-    eye.position.set(sx * 0.1, 1.1, 0.265);
-    body.add(eye);
-  }
-  // 팔: 어깨에서 돌아가도록 피벗 그룹 안에 넣는다
-  const arms = [-1, 1].map((sx) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(sx * 0.25, 0.76, 0);
-    const arm = new THREE.Mesh(GEO.arm, robe);
-    arm.position.y = -0.17;
-    const hand = new THREE.Mesh(GEO.hand, skin);
-    hand.position.y = -0.36;
-    pivot.add(arm, hand);
-    body.add(pivot);
-    return pivot;
+  if (!template) throw new Error('Load the character model before creating avatars');
+  const root = template.clone(true);
+  const body = root.getObjectByName('Body');
+  const arms = ['Left','Right'].map(side => root.getObjectByName('Arm'+side));
+  const legs = ['Left','Right'].map(side => root.getObjectByName('Leg'+side));
+  const knees = ['Left','Right'].map(side => root.getObjectByName('Knee'+side));
+  const shoulderY = arms[1].position.y, hipY = legs[0].position.y;
+  const shirt = root.getObjectByName('Body_Shirt').material.clone();
+  shirt.color.set(look.robe || '#f5f5ed');
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material.name === 'Shirt') o.material = shirt;
+    o.castShadow = true;
   });
-  const legs = [-1, 1].map((sx) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(sx * 0.1, 0.32, 0);
-    const leg = new THREE.Mesh(GEO.leg, robe);
-    leg.position.y = -0.14;
-    const foot = new THREE.Mesh(GEO.foot, mat('#f1ece0'));
-    foot.position.set(0, -0.29, 0.03);
-    pivot.add(leg, foot);
-    root.add(pivot);
-    return pivot;
-  });
-  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const cup = new THREE.Group();
+  const mug = new THREE.Mesh(mugGeometry,mugMaterial);
+  const handle = new THREE.Mesh(handleGeometry,mugMaterial);
+  handle.position.x=.065;cup.add(mug,handle);cup.position.set(0,-.35,.065);cup.visible=false;arms[1].add(cup);
 
-  const state = { phase: Math.random() * 10, gesture: null, bowAt: null };
+  const state = { phase: Math.random() * 10, gesture: null, bowAt: null, hitAt: null };
 
   // pose: stand | walk | kneel | sit | beads, t: 초
   function animate(t, dt, pose) {
@@ -108,37 +69,69 @@ export function makeAvatar(look) {
       if (k >= 1) state.bowAt = null;
       else { const w = Math.sin(Math.PI * k); bodyPitch = w * 1.05; armX = -0.9 - w * 0.9; armZ = 0.45 - w * 0.3; }
     }
-    // 합장 같은 짧은 몸짓: 2.2초
-    if (state.gesture != null) {
-      const k = (t - state.gesture) / 2.2;
-      if (k >= 1) state.gesture = null;
-      else { const w = Math.min(1, Math.sin(Math.PI * k) * 1.6); armX = -1.25 * w + armX * (1 - w); armZ = 0.62 * w + armZ * (1 - w); bodyPitch = Math.max(bodyPitch, Math.sin(Math.PI * k) * 0.3); }
+    const gesture = state.gesture == null ? null : sampleGesture(state.kind, t-state.gesture);
+    if (!gesture) state.gesture = null;
+    cup.visible = Boolean(gesture && state.kind === 'coffee');
+    if (state.hitAt != null) {
+      const elapsed=t-state.hitAt;
+      if(elapsed>=.5) state.hitAt=null;
+      else if(elapsed>=0) {bodyY-=Math.sin(elapsed/.5*Math.PI)*.16;bodyPitch+=Math.sin(elapsed/.5*Math.PI)*.25;}
     }
 
     body.position.y = bodyY;
-    body.rotation.x = bodyPitch;
+    body.rotation.set(bodyPitch,0,0);
+    aL.rotation.y = aR.rotation.y = 0;
     if (pose !== 'walk' || state.gesture != null) {
       aL.rotation.x = armX; aR.rotation.x = armX;
     }
     aL.rotation.z = -armZ; aR.rotation.z = armZ;
-    if (state.gesture != null) {
-      const elapsed = t - state.gesture;
-      if (state.kind === 'wave') { aR.rotation.z = -2.4 + Math.sin(elapsed*14)*.3; aR.rotation.x = 0; aL.rotation.z = -.12; }
-      if (state.kind === 'coffee') { aR.rotation.x = -1.9; aR.rotation.z = -.3; aL.rotation.x = -.1; }
-      if (state.kind === 'highfive') { aR.rotation.x = -2.8; aR.rotation.z = -.3; }
-      if (state.kind === 'clap') { aL.rotation.z = -.55 + Math.sin(elapsed*18)*.18; aR.rotation.z = -aL.rotation.z; }
+    aR.position.y = shoulderY; aR.position.z = 0;
+    if (gesture) {
+      const [lx,lz,rx,rz,bx,lift,forward]=gesture;
+      aL.rotation.set(lx,0,lz);aR.rotation.set(rx,0,rz);
+      aR.position.y += lift; aR.position.z = forward;
+      body.rotation.x += bx;
     }
     lL.rotation.x = legX[0]; lR.rotation.x = legX[1];
-    lL.position.y = lR.position.y = 0.32 + (legX[0] < -1 ? bodyY + 0.02 : 0);
+    for (const knee of knees) knee.rotation.x = legX[0] < -1 ? 1.45 : 0;
+    lL.position.y = lR.position.y = hipY + bodyY;
+    if (state.stageAction) {
+      cup.visible = false;
+      const beat = (t - (state.stageStart ??= t));
+      if (state.stageAction === 'dance') {
+        const rhythm=Math.sin(beat*5), alternate=Math.sin(beat*5+Math.PI/2);
+        body.position.y=.035+.035*Math.sin(beat*10);
+        body.rotation.set(.06,alternate*.16,rhythm*.08);
+        aL.rotation.set(-.7+alternate*.45,0,-1.0-rhythm*.45);
+        aR.rotation.set(-.7-alternate*.45,0,1.0-rhythm*.45);
+        lL.rotation.x=Math.max(0,rhythm)*-.35;
+        lR.rotation.x=Math.max(0,-rhythm)*-.35;
+        knees[0].rotation.x=Math.max(0,rhythm)*.45;
+        knees[1].rotation.x=Math.max(0,-rhythm)*.45;
+      } else {
+        // Alternating open-handed explanations, with a small torso turn/nod.
+        const phrase=Math.sin(beat*2.2), emphasis=Math.sin(beat*4.4);
+        body.rotation.set(.025+.025*emphasis,phrase*.07,0);
+        aL.rotation.set(-.85-.30*phrase,-.18,-.45-.15*emphasis);
+        aR.rotation.set(-.85+.30*phrase,.18,.45-.15*emphasis);
+      }
+    }
   }
 
   return {
     root,
     animate,
-    setColor(color) { const old = torso.material; const next = mat(color); root.traverse(o => { if (o.isMesh && o.material === old) o.material = next; }); },
+    setStageAction(action) {
+      if (state.stageAction === action) return;
+      state.stageAction = action;
+      state.stageStart = null;
+      state.gesture = null;
+    },
+    setColor(color) { shirt.color.set(color); },
     gesture(t, kind) { state.gesture = t; state.kind = kind; },
+    reactToHit(t) { state.hitAt = t; },
     bow(t) { state.bowAt = t; },
     // 도형·재질은 다른 캐릭터와 나눠 쓰므로 지우지 않는다. 장면에서 빼기만 하면 된다
-    dispose() { root.removeFromParent(); },
+    dispose() { root.removeFromParent(); shirt.dispose(); },
   };
 }

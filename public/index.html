@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">
-    { "imports": { "three": "/vendor/three/build/three.module.js" } }
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
   </script>
 </head>
 <body>
@@ -25,7 +25,7 @@
         <span>Your name</span>
         <input id="gate-name" maxlength="12" autocomplete="off">
       </label>
-      <label class="field"><span>Your colour</span><select id="gate-color"><option value="#688b72">Fern</option><option value="#d88a6f">Terracotta</option><option value="#709cc3">Sky</option><option value="#b794c7">Lilac</option><option value="#d5b356">Sunshine</option></select></label><button id="gate-enter" class="primary" disabled>Loading office…</button>
+      <label class="field"><span>Your colour</span><select id="gate-color"><option value="#f5f5ed">White</option><option value="#688b72">Fern</option><option value="#d88a6f">Terracotta</option><option value="#709cc3">Sky</option><option value="#b794c7">Lilac</option><option value="#d5b356">Sunshine</option></select></label><label class="field language-field"><span>Language</span><select id="gate-language" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select></label><button id="gate-enter" class="primary" disabled>Loading office…</button>
       <p class="gate-hint">Click or WASD to walk · Drag to look · Scroll to zoom</p>
       <nav id="gate-places" class="gate-places" aria-label="Other spaces"></nav>
     </div>

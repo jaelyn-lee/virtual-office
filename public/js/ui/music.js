@@ -1,3 +1,4 @@
+import {t,locale} from '../i18n.js';
 import {parseMusicLink, playbackPosition} from '../../shared/music.js';
 import {loadYouTube} from './youtube.js';
 
@@ -8,7 +9,7 @@ export function createMusic({send, onAudio = () => {}}) {
   let online=false, myId=null, state=null, items=[], offset=0;
   let listening=false, player=null, ready=false, generation=0, loaded=null, blocked=false;
   let applyingUntil=0, actualVideo=null, wantListen=false;
-  const tell=text=>{$('#music-message').textContent=text;};
+  const tell=text=>{$('#music-message').textContent=t(text);};
   const now=()=>Date.now()+offset;
   const position=()=>playbackPosition(state,now());
   function audio() {
@@ -19,7 +20,7 @@ export function createMusic({send, onAudio = () => {}}) {
     wantListen=false; listening=false; ready=false; generation++; loaded=null;actualVideo=null;
     player?.destroy();player=null;container.replaceChildren();onAudio(false);
     $('#music-stop').disabled=true;
-    $('#music-listen').textContent='Listen to room';
+    $('#music-listen').textContent=t('Listen to room');
     if(panel.classList.contains('compact')) {panel.hidden=true;panel.classList.remove('compact');}
   }
   function open() {panel.classList.remove('compact');panel.hidden=false;input.focus();}
@@ -67,7 +68,7 @@ export function createMusic({send, onAudio = () => {}}) {
     listening=true;blocked=false;
     const request=++generation;
     $('#music-stop').disabled=false;
-    $('#music-listen').textContent='Resume listening';
+    $('#music-listen').textContent=t('Resume listening');
     tell('Loading YouTube. If playback is blocked, press Play in the player.');
     try {
       const YT=await loadYouTube();
@@ -134,7 +135,7 @@ export function createMusic({send, onAudio = () => {}}) {
       state=next;
       if(wantListen && state?.conductor===myId) {wantListen=false;listen();}
       const item=items.find(item=>item.key===state?.key);
-      $('#music-now').textContent=item ? `${state.playing ? 'Playing' : 'Paused'}: ${item.title}` : 'No room music selected';
+      $('#music-now').textContent=item ? `${locale==='ko' ? (state.playing?'재생 중':'일시정지') : (state.playing?'Playing':'Paused')}: ${item.title}` : t('No room music selected');
       $('#music-room-play').disabled=!online||!state;
       $('#music-room-pause').disabled=!online||!state;
       $('#music-listen').disabled=!online||!state;
@@ -144,12 +145,12 @@ export function createMusic({send, onAudio = () => {}}) {
     },
     update(next){
       items=next;list.replaceChildren();
-      if(!items.length){const li=document.createElement('li');li.textContent='No music yet. Share the first track.';list.append(li);}
+      if(!items.length){const li=document.createElement('li');li.textContent=t('No music yet. Share the first track.');list.append(li);}
       for(const item of items){
-        const li=document.createElement('li'),details=document.createElement('span');details.textContent=`${item.title} · added by ${item.addedBy}`;
-        const play=document.createElement('button');play.type='button';play.textContent='Play for room';
+        const li=document.createElement('li'),details=document.createElement('span');details.textContent=`${item.title} · ${locale==='ko'?'추가한 사람:':'added by'} ${item.addedBy}`;
+        const play=document.createElement('button');play.type='button';play.textContent=t('Play for room');
         play.addEventListener('click',()=>{if(!online)return tell('Connect to the office first.');wantListen=!listening;command(true,item,true);tell('Room selection shared. Use Listen to room if you have not enabled audio yet.');});
-        const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='YouTube';li.append(details,play,link);list.append(li);
+        const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=t('YouTube');li.append(details,play,link);list.append(li);
       }
     },
   };

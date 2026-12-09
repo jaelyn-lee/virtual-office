@@ -14,7 +14,7 @@ export function createLabels(container, camera) {
       return el;
     },
     /** obj 머리 위(h m)에 el 을 둔다. 바뀐 값만 DOM 에 쓴다 */
-    place(el, obj, h = 1.62) {
+    place(el, obj, h = 1.80) {
       v.set(obj.position.x, obj.position.y + h, obj.position.z);
       const show = v.distanceTo(camera.position) < MAX_DIST && v.project(camera).z < 1;
       if (show !== !el.hidden) el.hidden = !show;

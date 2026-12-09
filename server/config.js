@@ -14,7 +14,7 @@ function int(name, fallback, min, max) {
 
 export function loadConfig() {
   return {
-    port: int('PORT', 8787, 0, 65535),
+    port: int('PORT', 3001, 0, 65535),
     capacity: int('ROOM_CAPACITY', 50, 1, 1000),
     maxRooms: int('MAX_ROOMS', 100, 1, 10000),
     statsFile: process.env.STATS_FILE || path.join(ROOT, 'data/stats.json'),

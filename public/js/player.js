@@ -34,9 +34,14 @@ export function createPlayer({ world, place, color, name, labels }) {
 
   return {
     me,
+    teleport({x,z,yaw}) {
+      stopWalking();setMode(null,0);
+      Object.assign(me,{x,z,yaw,pose:'stand'});
+    },
     actions,
     onModeChange(fn) { onModeChange = fn; },
     walkTo(x, z) {
+      if (me.onStage) return;
       [x, z] = world.resolve(x, z);
       me.target = { x, z };
       world.marker.position.set(x, world.heightAt(x, z) + 0.03, z);
@@ -48,7 +53,7 @@ export function createPlayer({ world, place, color, name, labels }) {
      */
     trigger(id, t) {
       const a = actions.get(id);
-      if (!a) return null;
+      if (!a || (me.onStage && a.type === 'pose')) return null;
       stopWalking();
       if (a.type === 'gesture') { me.avatar.gesture(t, a.id); return a; }
       setMode(me.mode === a.id ? null : a.id, t);
@@ -60,7 +65,7 @@ export function createPlayer({ world, place, color, name, labels }) {
      */
     update(t, dt, axis, camYaw, canMove) {
       let mx = 0, mz = 0, fired = null;
-      const [ix, iz] = axis;
+      const [ix, iz] = me.onStage ? [0,0] : axis;
       if (canMove && (ix || iz)) {
         const c = Math.cos(camYaw), s = Math.sin(camYaw);
         mx = ix * c + iz * s; mz = -ix * s + iz * c;

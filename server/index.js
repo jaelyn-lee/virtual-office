@@ -1,4 +1,4 @@
-// 정적 파일 + WebSocket 서버 하나로 끝나는 구성. npm start → http://localhost:8787
+// 정적 파일 + WebSocket 서버 하나로 끝나는 구성. npm start → http://localhost:3001
 import { loadConfig } from './config.js';
 import { Hub } from './hub.js';
 import { createApp } from './app.js';

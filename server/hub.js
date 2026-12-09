@@ -2,6 +2,7 @@
 import { POSES, LIMITS, PLACE_RE, KIND_RE, cleanName, cleanColor, clampNum, round2 } from '../public/shared/protocol.js';
 import { parseMusicLink, MUSIC_LIMIT } from '../public/shared/music.js';
 import { updatePlayback, pauseDepartingConductor } from './music-playback.js';
+import { STAGE, onStage, nearStage } from '../public/shared/stage.js';
 import { StatsStore } from './stats.js';
 import { checkRate } from './rate-limit.js';
 
@@ -47,7 +48,7 @@ export class Hub {
     for (const p of this.roomOf(peer) ?? []) if (includeSelf || p !== peer) p.conn.send(text);
   }
 
-  public(p) { return { id: p.id, name: p.name, color: p.color, x: p.x, z: p.z, yaw: p.yaw, pose: p.pose, availability: p.availability }; }
+  public(p) { return { id: p.id, name: p.name, color: p.color, x: p.x, z: p.z, yaw: p.yaw, pose: p.pose, availability: p.availability, stageAction: p.stageAction ?? null }; }
 
   join(conn, msg) {
     const place = PLACE_RE.test(String(msg.place)) ? msg.place : DEFAULT_PLACE;
@@ -63,10 +64,11 @@ export class Hub {
       availability: ['Available','Focus','Away'].includes(msg.availability) ? msg.availability : 'Available',
       dirty: false, win: 0, winCount: 0,
     };
+    if (place === 'office' && onStage(peer.x,peer.z)) Object.assign(peer,STAGE.exit);
     const k = this.key(place, room);
     let set = this.rooms.get(k);
     if (!set) this.rooms.set(k, (set = new Set()));
-    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place), lightsOn: set.lightsOn === true, music: set.music || [], playback: set.playback || null, serverTime: Date.now() }));
+    conn.send(JSON.stringify({ t: 'welcome', id: peer.id, self: this.public(peer), stageOwner: set.stageOwner ?? null, room, capacity: this.capacity, peers: [...set].map((p) => this.public(p)), stats: this.store.of(place), lightsOn: set.lightsOn === true, music: set.music || [], playback: set.playback || null, serverTime: Date.now() }));
     set.add(peer);
     this.peers.set(conn, peer);
     this.broadcast(peer, { t: 'join', peer: this.public(peer) });
@@ -78,6 +80,10 @@ export class Hub {
     if (!peer) return;
     this.peers.delete(conn);
     const set = this.roomOf(peer);
+    if (set?.stageOwner === peer.id) {
+      set.stageOwner = null;
+      this.broadcast(peer,{t:'stage',owner:null});
+    }
     const paused = pauseDepartingConductor(set, peer.id);
     if (paused) this.broadcast(peer, {t:'playback', state:paused, serverTime:Date.now()});
     set?.delete(peer);
@@ -114,6 +120,38 @@ export class Hub {
 
 // 들어온 뒤에 받는 메시지. 여기 없는 종류는 무시한다
 const HANDLERS = {
+  stagePerform(hub, peer, m) {
+    if (peer.place !== 'office' || hub.roomOf(peer).stageOwner !== peer.id) return;
+    if (![null,'dance','speech'].includes(m.action)) return;
+    peer.stageAction = m.action;
+    hub.broadcast(peer,{t:'stagePerformance',id:peer.id,action:peer.stageAction},true);
+  },
+  stage(hub, peer, m) {
+    if (peer.place !== 'office') return;
+    const room = hub.roomOf(peer);
+    if (m.action === 'leave' && room.stageOwner === peer.id) {
+      room.stageOwner = null;
+      peer.stageAction = null;
+      Object.assign(peer,STAGE.exit,{pose:'stand',yaw:STAGE.yaw,dirty:true});
+    } else if (m.action === 'take' && room.stageOwner == null && nearStage(peer.x,peer.z)) {
+      room.stageOwner = peer.id;
+      Object.assign(peer,{x:STAGE.x,z:STAGE.z,yaw:STAGE.yaw,pose:'stand',dirty:true});
+    } else {
+      peer.conn.send(JSON.stringify({t:'stageError',owner:room.stageOwner ?? null}));
+      return;
+    }
+    hub.broadcast(peer,{t:'stage',owner:room.stageOwner,peer:hub.public(peer)},true);
+  },
+  hit(hub, peer, m) {
+    const target = [...(hub.roomOf(peer) || [])].find(p => p.id === m.targetId && p !== peer);
+    const now = Date.now();
+    if (!target || Math.hypot(peer.x-target.x,peer.z-target.z)>1 || now-(peer.lastHit || 0)<1500) {
+      peer.conn.send(JSON.stringify({t:'hitError'})); return;
+    }
+    peer.lastHit = now;
+    peer.yaw = Math.atan2(target.x-peer.x,target.z-peer.z);peer.dirty=true;
+    hub.broadcast(peer,{t:'hit',id:peer.id,targetId:target.id,yaw:peer.yaw},true);
+  },
   musicControl(hub, peer, m) {
     if (peer.place !== 'office') return;
     const room = hub.roomOf(peer);
@@ -148,14 +186,16 @@ const HANDLERS = {
     hub.broadcast(peer, {t:'presence', id:peer.id, availability:peer.availability}, true);
   },
   move(hub, peer, m) {
+    if (peer.place === 'office' && hub.roomOf(peer).stageOwner === peer.id) return;
     peer.x = round2(clampNum(m.x, LIMITS.bound));
     peer.z = round2(clampNum(m.z, LIMITS.bound));
     peer.yaw = round2(clampNum(m.yaw, LIMITS.yaw));
     if (POSES.includes(m.pose)) peer.pose = m.pose;
+    if (peer.place === 'office' && onStage(peer.x,peer.z)) Object.assign(peer,STAGE.exit);
     peer.dirty = true;
   },
   act(hub, peer, m) {
-    if (!KIND_RE.test(String(m.kind))) return;
+    if (['hit','dance','speech'].includes(m.kind) || !KIND_RE.test(String(m.kind))) return;
     const total = hub.store.add(peer.place, m.kind);
     hub.broadcast(peer, { t: 'act', id: peer.id, kind: m.kind, total }, true);
   },
